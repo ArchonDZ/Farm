@@ -13,7 +13,8 @@ public class DragableUIFromCurtain : DragableUI
 	public override void OnDrag(PointerEventData eventData)
 	{
 		base.OnDrag(eventData);
-		if (_dragableImage.rectTransform.position.x < _rectTransformBorder.position.x - (_rectTransformBorder.rect.width / 2f) || _rectTransformBorder.position.x + (_rectTransformBorder.rect.width / 2f) < _dragableImage.rectTransform.position.x)
+		if (_dragableImage.rectTransform.position.x < _rectTransformBorder.position.x - (_rectTransformBorder.rect.width / 2f) ||
+			_rectTransformBorder.position.x + (_rectTransformBorder.rect.width / 2f) < _dragableImage.rectTransform.position.x)
 		{
 			_curtainPanel.ClosePanel();
 			eventData.pointerDrag = null;

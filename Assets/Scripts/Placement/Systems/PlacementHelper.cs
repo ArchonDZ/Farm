@@ -48,7 +48,7 @@ public class PlacementHelper : MonoBehaviour
 		_replaceableObject.Clear();
 
 		_action = MouseUp;
-		_canPlace = _replaceableObject.CanBePlaced;
+		_canPlace = () => _replaceableObject.CanBePlaced(transform.position);
 		_result = InteractionPlaceableObject;
 		Activate(spriteRenderer.sprite);
 		EnablePreview();
@@ -70,7 +70,7 @@ public class PlacementHelper : MonoBehaviour
 
 	private void ActivateCollectible(CollectibleObject collectibleObject, Sprite sprite)
 	{
-		this._collectibleObject = collectibleObject;
+		_collectibleObject = collectibleObject;
 		_canPlace = _placeableObject.CanBePlaced;
 		_result = InteractionCollectible;
 		Activate(sprite);

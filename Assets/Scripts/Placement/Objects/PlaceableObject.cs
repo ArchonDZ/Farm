@@ -14,42 +14,73 @@ public class PlaceableObject : MonoBehaviour, IPointerDownHandler, IPointerUpHan
 
 	[Inject] private readonly GridSystem _gridSystem;
 	[Inject] private readonly PlacementHelper _placementHelper;
+	[Inject] private readonly ProgressIndicatorView _progressIndicatorView;
 
-	private IDisposable _disposableTimerToReplace;
+	private ProgressAction _progressAction;
+	private IDisposable _completedSubscription;
+	private IDisposable _cancelledSubscription;
 
 	public bool IsPlaced { get; private set; }
 	public BoundsInt Area => _area;
 
-	#region IPointerDownHandler
+	private void Awake()
+	{
+		if (!_isReplaceable)
+			return;
+
+		_progressAction = new ProgressAction();
+		_completedSubscription = _progressAction.Completed.Subscribe(_ => ActivateReplace());
+		_cancelledSubscription = _progressAction.Cancelled.Subscribe(_ => HideProgress());
+	}
+
 	public void OnPointerDown(PointerEventData eventData)
 	{
-		if (_isReplaceable)
-		{
-			_disposableTimerToReplace = Observable.Timer(TimeSpan.FromSeconds(_replacementInterval))
-				.Subscribe((_) => _placementHelper.ActivateReplacePlaceable(this));
-		}
-	}
-	#endregion
+		if (!_isReplaceable || _progressAction.IsRunning)
+			return;
 
-	#region IPointerUpHandler
+		_progressIndicatorView.Show(transform, _progressAction.Progress);
+		_progressAction.Start(_replacementInterval);
+	}
+
 	public void OnPointerUp(PointerEventData eventData)
 	{
-		if (_isReplaceable)
-		{
-			_disposableTimerToReplace?.Dispose();
-		}
-	}
-	#endregion
+		if (!_isReplaceable)
+			return;
 
-	void OnDestroy()
+		_progressAction.Cancel();
+		HideProgress();
+	}
+
+	private void OnDisable()
 	{
-		_disposableTimerToReplace?.Dispose();
+		if (_progressAction == null)
+			return;
+
+		_progressAction.Cancel();
+		HideProgress();
+	}
+
+	private void OnDestroy()
+	{
+		HideProgress();
+
+		_completedSubscription?.Dispose();
+		_cancelledSubscription?.Dispose();
+
+		_progressAction?.Dispose();
 	}
 
 	public bool CanBePlaced()
 	{
 		BoundsInt areaTemp = _area;
 		areaTemp.position = _gridSystem.GridLayout.WorldToCell(transform.position);
+		return _gridSystem.CanTakeArea(areaTemp);
+	}
+
+	public bool CanBePlaced(Vector3 pos)
+	{
+		BoundsInt areaTemp = _area;
+		areaTemp.position = _gridSystem.GridLayout.WorldToCell(pos);
 		return _gridSystem.CanTakeArea(areaTemp);
 	}
 
@@ -75,12 +106,24 @@ public class PlaceableObject : MonoBehaviour, IPointerDownHandler, IPointerUpHan
 
 	public void Clear()
 	{
-		if (IsPlaced)
-		{
-			BoundsInt areaTemp = _area;
-			areaTemp.position = _gridSystem.GridLayout.WorldToCell(transform.position);
-			_gridSystem.ClearArea(areaTemp);
-			IsPlaced = false;
-		}
+		if (!IsPlaced)
+			return;
+
+		BoundsInt areaTemp = _area;
+		areaTemp.position = _gridSystem.GridLayout.WorldToCell(transform.position);
+		_gridSystem.ClearArea(areaTemp);
+		IsPlaced = false;
+	}
+
+	private void ActivateReplace()
+	{
+		HideProgress();
+		_placementHelper.ActivateReplacePlaceable(this);
+	}
+
+	private void HideProgress()
+	{
+		if (_progressIndicatorView != null)
+			_progressIndicatorView.Hide();
 	}
 }

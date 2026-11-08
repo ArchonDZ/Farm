@@ -33,19 +33,19 @@ public class PlacementPreview : MonoBehaviour
 
 		ClearPreview();
 
-		BoundsInt areaTemp = _replaceableObject.Area;
-		areaTemp.position = _gridSystem.GridLayout.WorldToCell(transform.position);
-		bool canPlace = _gridSystem.CanTakeArea(areaTemp);
+		Vector3Int size = _replaceableObject.Area.size;
+		Vector3Int origin = _gridSystem.GridLayout.WorldToCell(transform.position);
 
-		Color color = canPlace
-			? new Color(0.2f, 1f, 0.2f, 0.45f)
-			: new Color(1f, 0.2f, 0.2f, 0.45f);
-
-		for (int x = 0; x < areaTemp.size.x; x++)
+		for (int x = 0; x < size.x; x++)
 		{
-			for (int y = 0; y < areaTemp.size.y; y++)
+			for (int y = 0; y < size.y; y++)
 			{
-				Vector3Int cell = areaTemp.position + new Vector3Int(x, y, 0);
+				Vector3Int cell = origin + new Vector3Int(x, y, 0);
+				bool canPlace = _gridSystem.CanTakeArea(new BoundsInt(cell, Vector3Int.one));
+
+				Color color = canPlace
+					? new Color(0.2f, 1f, 0.2f, 0.45f)
+					: new Color(1f, 0.2f, 0.2f, 0.45f);
 
 				_highlight.SetTile(cell, _highlightTile);
 				_highlight.SetTileFlags(
