@@ -1,8 +1,8 @@
 using UnityEngine.EventSystems;
 
-public abstract class DropTool : Tool, IDropHandler
+public abstract class DropTool : Tool, IEndDragHandler
 {
-	public void OnDrop(PointerEventData eventData)
+	public void OnEndDrag(PointerEventData eventData)
 	{
 		RaycastTool();
 	}

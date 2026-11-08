@@ -8,6 +8,7 @@ public class GameInstaller : MonoInstaller
 	[SerializeField] private CollectionSystem _collectionSystem;
 	[SerializeField] private PlacementHelper _placementHelper;
 	[SerializeField] private ProgressIndicatorView _progressIndicatorView;
+	[SerializeField] private DragVisual _dragVisual;
 	[SerializeField] private Camera _gameCamera;
 
 	public override void InstallBindings()
@@ -17,6 +18,7 @@ public class GameInstaller : MonoInstaller
 		Container.Bind<CollectionSystem>().FromInstance(_collectionSystem).AsSingle().NonLazy();
 		Container.Bind<PlacementHelper>().FromInstance(_placementHelper).AsSingle().NonLazy();
 		Container.Bind<ProgressIndicatorView>().FromInstance(_progressIndicatorView).AsSingle();
+		Container.Bind<DragVisual>().FromInstance(_dragVisual).AsSingle();
 		Container.Bind<Camera>().FromInstance(_gameCamera).AsSingle().NonLazy();
 	}
 }
