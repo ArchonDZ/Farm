@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22fd98cbb9691ee4bb78272576c1864c, type: 3}
+  m_Name: ResourceFlySettings
+  m_EditorClassIdentifier: 
+  duration: 0.65
+  startDelayPerItem: 0.06
+  randomDelay: 0.035
+  arcHeight: 120
+  sidewaysSpread: 45
+  startScatter: 50
+  hopHeight: 180
+  rotationDegrees: {x: -180, y: 180}
+  startScale: 0.85
+  peakScale: 1.12
+  endScale: 0.45
+  initialPoolSize: 6
+  maxPoolSize: 24
+  fadeOutStart: 0.88

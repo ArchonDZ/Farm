@@ -1,5 +1,6 @@
 using DG.Tweening;
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using Zenject;
 using Random = UnityEngine.Random;
@@ -23,7 +24,9 @@ public class Plant : InitializableObject
 	[SerializeField] private float _transitionScaleDurationTime = 0.5f;
 	[SerializeField] private Ease _transitionScaleEase;
 
-	[Inject] readonly CollectionSystem _collectionSystem;
+	[Inject] private readonly CollectionSystem _collectionSystem;
+	[Inject] private readonly ResourceFlyer _flyer;
+	[Inject] private readonly UIService _uIService;
 
 	private PlantItem _plantItem;
 	private PlantPlaceableData _placeableData;
@@ -105,16 +108,17 @@ public class Plant : InitializableObject
 	{
 		if (_state is WaitHarvest || (_state is StateDecorator decorator && decorator.TryGetPlantState<WaitHarvest>(out _)))
 		{
-			_collectionSystem.AddDrops(_plantItem.DefinitelyDrops);
-			if (_placeableData.IsFertilized && 0 < _plantItem.DefinitelyDrops.Count)
+			Drop(out List<Drop> drops);
+			foreach (Drop drop in drops)
 			{
-				_collectionSystem.AddDrop(_plantItem.DefinitelyDrops[Random.Range(0, _plantItem.DefinitelyDrops.Count)]);
+				_flyer.Play(
+					sprite: drop.CollectibleItem.Icon,
+					source: transform,
+					target: _uIService.InventoryTarget,
+					count: drop.Count
+				);
 			}
 
-			for (int i = 0; i < _plantItem.CountRandomDrop; i++)
-			{
-				_collectionSystem.AddDrop(_plantItem.RandomDrop.GetRandomValue());
-			}
 			Destroy();
 		}
 	}
@@ -263,6 +267,22 @@ public class Plant : InitializableObject
 	private void PlaceableObject_OnPlaceEvent()
 	{
 		_placeableData.Position = transform.position;
+	}
+
+	private void Drop(out List<Drop> drops)
+	{
+		drops = new(_plantItem.DefinitelyDrops);
+		if (_placeableData.IsFertilized && 0 < _plantItem.DefinitelyDrops.Count)
+		{
+			drops.Add(_plantItem.DefinitelyDrops[Random.Range(0, _plantItem.DefinitelyDrops.Count)]);
+		}
+
+		for (int i = 0; i < _plantItem.CountRandomDrop; i++)
+		{
+			drops.Add(_plantItem.RandomDrop.GetRandomValue());
+		}
+
+		_collectionSystem.AddDrops(drops);
 	}
 
 	private void Destroy()

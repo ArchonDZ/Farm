@@ -1436,7 +1436,60 @@ MonoBehaviour:
   _placementHelper: {fileID: 671881798865501117}
   _progressIndicatorView: {fileID: 480074635}
   _dragVisual: {fileID: 1212090273}
+  _uIService: {fileID: 1228876918}
+  _resourceFlyer: {fileID: 763280796}
   _gameCamera: {fileID: 519420031}
+--- !u!1 &763280794
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 763280795}
+  - component: {fileID: 763280796}
+  m_Layer: 5
+  m_Name: ResourceFly
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &763280795
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 763280794}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1273896778}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &763280796
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 763280794}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6fe727dd771032c48aa25a33ca4e3397, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _effectRoot: {fileID: 763280795}
+  _itemPrefab: {fileID: 2884993326946416402, guid: 425804355df1df24789a86b44ce35eda, type: 3}
+  _settings: {fileID: 11400000, guid: 550d8c407ba215c4ab4c4dce1c57d2b4, type: 2}
 --- !u!1 &811538122
 GameObject:
   m_ObjectHideFlags: 0
@@ -3897,6 +3950,7 @@ GameObject:
   - component: {fileID: 1228876916}
   - component: {fileID: 1228876915}
   - component: {fileID: 1228876914}
+  - component: {fileID: 1228876918}
   m_Layer: 5
   m_Name: UICanvas
   m_TagString: Untagged
@@ -3990,6 +4044,19 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0, y: 0}
+--- !u!114 &1228876918
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1228876913}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b7508a6eb1719c94d8d42d4a4c5956f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _inventoryTransform: {fileID: 1437658747}
 --- !u!1 &1250162843
 GameObject:
   m_ObjectHideFlags: 0
@@ -4944,7 +5011,8 @@ RectTransform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 763280795}
   m_Father: {fileID: 1228876917}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -5261,6 +5329,7 @@ GameObject:
   - component: {fileID: 1437658750}
   - component: {fileID: 1437658749}
   - component: {fileID: 1437658751}
+  - component: {fileID: 1437658752}
   m_Layer: 5
   m_Name: InventoryButton
   m_TagString: Untagged
@@ -5369,6 +5438,22 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &1437658752
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1437658746}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f94e3d0afaa7a66428d4740a5fed7d07, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _punchScale: {x: 0.2, y: 0.2, z: 0}
+  _duration: 0.25
+  _vibrato: 1
+  _elasticity: 0.5
 --- !u!1 &1460801250
 GameObject:
   m_ObjectHideFlags: 0
