@@ -36,6 +36,7 @@ public class Plant : InitializableObject
 
 	public PlantItem Item => _plantItem;
 	public PlantPlaceableData Data => _placeableData;
+	public PlantState State => _state;
 	public PlantStage Stage => _stage;
 
 	void Awake()

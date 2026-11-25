@@ -44,6 +44,7 @@ public class Growth : PlantState
 	public override void UpdateState()
 	{
 		DateTime now = DateTime.Now;
+
 		if (_plant.Data.PestTime.CompareTo(now) <= 0)
 		{
 			if (ChanceOfPest())
@@ -51,6 +52,7 @@ public class Growth : PlantState
 				_plant.SetState(new Pest(_plant, this));
 				return;
 			}
+
 			RecoverPest();
 		}
 
@@ -68,18 +70,24 @@ public class Growth : PlantState
 
 	public void RecoverThirst()
 	{
-		_plant.Data.ThirstTime = DateTime.Now.AddSeconds(_plant.Item.ThirstTimeSpan.TotalSeconds);
+		_plant.Data.ThirstTime = DateTime.Now.AddSeconds(
+			_plant.Item.ThirstTimeSpan.TotalSeconds
+		);
 	}
 
 	public void RecoverPest()
 	{
-		_plant.Data.PestTime = DateTime.Now.AddSeconds(_plant.Item.PestTimeSpan.TotalSeconds);
+		_plant.Data.PestTime = DateTime.Now.AddSeconds(
+			_plant.Item.PestTimeSpan.TotalSeconds
+		);
 	}
 
 	public void RecoverGrowth(DateTime datum)
 	{
 		double freezeTime = DateTime.Now.Subtract(datum).TotalSeconds;
+
 		_plant.Data.GrowthTime = _plant.Data.GrowthTime.AddSeconds(freezeTime);
+
 		CheckFertilizer();
 	}
 
@@ -98,12 +106,21 @@ public class Growth : PlantState
 		}
 
 		int indexNextStage = nextStageIndex + 1;
+
 		if (indexNextStage <= _plant.Item.Stages.Count - 1)
 		{
 			PlantStage nextStage = _plant.Item.Stages[indexNextStage];
-			TimeSpan growthTime = new TimeSpan(nextStage.timeGrowth.Days, nextStage.timeGrowth.Hours, nextStage.timeGrowth.Minutes, nextStage.timeGrowth.Seconds);
+
+			var growthTime = new TimeSpan(
+				nextStage.timeGrowth.Days,
+				nextStage.timeGrowth.Hours,
+				nextStage.timeGrowth.Minutes,
+				nextStage.timeGrowth.Seconds
+			);
+
 			_plant.Data.GrowthTime = datum.AddSeconds(growthTime.TotalSeconds);
-			CheckFertilizer();
+
+			CheckFertilizer(true);
 		}
 		else
 		{
@@ -121,7 +138,8 @@ public class Growth : PlantState
 		{
 			DateTime growthEndTime = _plant.Data.GrowthTime;
 
-			if (pestEndTime.CompareTo(now) <= 0 && pestEndTime.CompareTo(thirstEndTime) <= 0 &&
+			if (pestEndTime.CompareTo(now) <= 0 &&
+				pestEndTime.CompareTo(thirstEndTime) <= 0 &&
 				pestEndTime.CompareTo(growthEndTime) <= 0)
 			{
 				if (ChanceOfPest())
@@ -134,7 +152,8 @@ public class Growth : PlantState
 				pestEndTime = _plant.Data.PestTime;
 			}
 
-			if (thirstEndTime.CompareTo(now) <= 0 && thirstEndTime.CompareTo(growthEndTime) <= 0)
+			if (thirstEndTime.CompareTo(now) <= 0 &&
+				thirstEndTime.CompareTo(growthEndTime) <= 0)
 			{
 				_plant.SetState(new Thirst(_plant, this));
 				break;
@@ -146,12 +165,15 @@ public class Growth : PlantState
 		}
 	}
 
-	private void CheckFertilizer()
+	private void CheckFertilizer(bool isNewGrowthTime = false)
 	{
-		if (_plant.TryGetDecorator(out Fertilized fertilized))
-		{
+		if (!_plant.TryGetDecorator(out Fertilized fertilized))
+			return;
+
+		if (isNewGrowthTime)
+			fertilized.OnGrowthTimeReset();
+		else
 			fertilized.RecalculateGrowth();
-		}
 	}
 }
 
@@ -188,9 +210,10 @@ public class Pest : AwaitingPlantState
 
 	public override void EndState()
 	{
+		_plant.SetState(lastStateGrowth);
+
 		lastStateGrowth.RecoverGrowth(_plant.Data.PestTime);
 		lastStateGrowth.RecoverPest();
-		_plant.SetState(lastStateGrowth);
 	}
 }
 
@@ -201,9 +224,10 @@ public class Thirst : AwaitingPlantState
 
 	public override void EndState()
 	{
+		_plant.SetState(lastStateGrowth);
+
 		lastStateGrowth.RecoverGrowth(_plant.Data.ThirstTime);
 		lastStateGrowth.RecoverThirst();
-		_plant.SetState(lastStateGrowth);
 	}
 }
 
@@ -220,9 +244,9 @@ public abstract class StateDecorator : PlantState
 {
 	[SerializeField] protected PlantState packedPlantState;
 
-	public StateDecorator(Plant plant, PlantState _plantState) : base(plant)
+	public StateDecorator(Plant plant, PlantState plantState) : base(plant)
 	{
-		SetState(_plantState);
+		SetState(plantState);
 	}
 
 	public override void Initialize(Plant plant)
@@ -254,9 +278,9 @@ public abstract class StateDecorator : PlantState
 		}
 	}
 
-	public void SetState(PlantState _plantState)
+	public void SetState(PlantState plantState)
 	{
-		packedPlantState = _plantState;
+		packedPlantState = plantState;
 	}
 
 	public PlantState GetState()
@@ -264,22 +288,31 @@ public abstract class StateDecorator : PlantState
 		return packedPlantState;
 	}
 
-	public void PackState(PlantState _plantState)
+	public void PackState(PlantState plantState)
 	{
 		if (packedPlantState is StateDecorator decorator)
-			decorator.PackState(_plantState);
+			decorator.PackState(plantState);
 		else
-			SetState(_plantState);
+			SetState(plantState);
 	}
 }
 
 [Serializable]
 public class Fertilized : StateDecorator
 {
-	[SerializeField] private float accelerationGrowth = 1f;
-	[SerializeField] private DateTime fertilizeTime;
+	[SerializeField] private float _accelerationGrowth = 1f;
+	[SerializeField] private DateTime _fertilizeTime;
+	[SerializeField] private bool _isAccelerationApplied;
 
-	public Fertilized(Plant plant, PlantState _plantState, float accelerationGrowth) : base(plant, _plantState)
+	public float AccelerationGrowth => _accelerationGrowth;
+	public DateTime FertilizeTime => _fertilizeTime;
+	public bool IsAccelerationApplied => _isAccelerationApplied;
+
+	public Fertilized(
+		Plant plant,
+		PlantState plantState,
+		float accelerationGrowth
+	) : base(plant, plantState)
 	{
 		InitializeFertilized(accelerationGrowth);
 	}
@@ -298,60 +331,112 @@ public class Fertilized : StateDecorator
 
 	public void CancelAccelerationGrowth()
 	{
-		DateTime currentTime = DateTime.Now;
-		double remainGrowthTime = _plant.Data.GrowthTime.Subtract(currentTime).TotalSeconds;
-		_plant.Data.GrowthTime = currentTime.AddSeconds(remainGrowthTime * accelerationGrowth);
+		if (!_isAccelerationApplied)
+			return;
+
+		DateTime now = DateTime.Now;
+		double remainingGrowthTime = (_plant.Data.GrowthTime - now).TotalSeconds;
+		double remainingFertilizeTime = (_fertilizeTime - now).TotalSeconds;
+
+		if (remainingGrowthTime > 0 && remainingFertilizeTime > 0)
+		{
+			double unacceleratedTime;
+
+			if (remainingGrowthTime <= remainingFertilizeTime)
+			{
+				unacceleratedTime = remainingGrowthTime * _accelerationGrowth;
+			}
+			else
+			{
+				unacceleratedTime = remainingGrowthTime + remainingFertilizeTime * (_accelerationGrowth - 1);
+			}
+
+			_plant.Data.GrowthTime = now.AddSeconds(unacceleratedTime);
+		}
+
+		_isAccelerationApplied = false;
 	}
 
 	public void RecalculateGrowth()
 	{
-		RecalculateGrowth(fertilizeTime.Subtract(DateTime.Now).TotalSeconds);
+		if (_isAccelerationApplied || _accelerationGrowth <= 1f)
+			return;
+
+		if (!TryGetPlantState<Growth>(out _))
+			return;
+
+		DateTime now = DateTime.Now;
+		double remainingGrowthTime = (_plant.Data.GrowthTime - now).TotalSeconds;
+		double remainingFertilizeTime = (_fertilizeTime - now).TotalSeconds;
+
+		if (remainingGrowthTime <= 0 || remainingFertilizeTime <= 0)
+			return;
+
+		double acceleratedFertilizeTime = remainingFertilizeTime * _accelerationGrowth;
+		double newGrowthTime;
+
+		if (remainingGrowthTime <= acceleratedFertilizeTime)
+		{
+			newGrowthTime = remainingGrowthTime / _accelerationGrowth;
+		}
+		else
+		{
+			newGrowthTime = remainingFertilizeTime + remainingGrowthTime - acceleratedFertilizeTime;
+		}
+
+		_plant.Data.GrowthTime = now.AddSeconds(newGrowthTime);
+		_isAccelerationApplied = true;
+	}
+
+	public void OnGrowthTimeReset()
+	{
+		_isAccelerationApplied = false;
+		RecalculateGrowth();
 	}
 
 	public void ProlongFertilize(float accelerationGrowth)
 	{
-		DateTime previousFertilizeTime = fertilizeTime;
-		fertilizeTime = DateTime.Now.AddSeconds(_plant.Item.FertilizeTimeSpan.TotalSeconds);
-		double additiveFertilizeSeconds = fertilizeTime.Subtract(previousFertilizeTime).TotalSeconds;
+		bool isGrowing = TryGetPlantState<Growth>(out _);
 
-		AccelerateGrowthTime(accelerationGrowth, additiveFertilizeSeconds);
+		CancelAccelerationGrowth();
+
+		_fertilizeTime = DateTime.Now.AddSeconds(
+			_plant.Item.FertilizeTimeSpan.TotalSeconds
+		);
+
+		_accelerationGrowth = Mathf.Max(
+			_accelerationGrowth,
+			_plant.Item.FertilizerMultiplier * accelerationGrowth
+		);
+
+		_plant.Data.IsFertilized = true;
+
+		if (isGrowing)
+			RecalculateGrowth();
 	}
 
 	private void InitializeFertilized(float accelerationGrowth)
 	{
 		_plant.Data.IsFertilized = true;
-		fertilizeTime = DateTime.Now.AddSeconds(_plant.Item.FertilizeTimeSpan.TotalSeconds);
 
-		AccelerateGrowthTime(accelerationGrowth, _plant.Item.FertilizeTimeSpan.TotalSeconds);
-	}
+		_fertilizeTime = DateTime.Now.AddSeconds(
+			_plant.Item.FertilizeTimeSpan.TotalSeconds
+		);
 
-	private void AccelerateGrowthTime(float acceleration, double fertilizedTime)
-	{
-		accelerationGrowth = Mathf.Max(accelerationGrowth, _plant.Item.FertilizerMultiplier * acceleration);
-		RecalculateGrowth(fertilizedTime);
-	}
+		_accelerationGrowth = Mathf.Max(
+			1f,
+			_plant.Item.FertilizerMultiplier * accelerationGrowth
+		);
 
-	private void RecalculateGrowth(double fertilizedTime)
-	{
-		if (fertilizeTime.CompareTo(_plant.Data.GrowthTime) < 0)
-		{
-			double savedTime = fertilizedTime - (fertilizedTime * accelerationGrowth);
-			_plant.Data.GrowthTime = _plant.Data.GrowthTime.AddSeconds(savedTime);
-		}
-		else
-		{
-			DateTime currentTime = DateTime.Now;
-			double remainingTime = _plant.Data.GrowthTime.Subtract(currentTime).TotalSeconds;
-			double newTime = remainingTime / accelerationGrowth;
-			_plant.Data.GrowthTime = currentTime.AddSeconds(newTime);
-		}
+		RecalculateGrowth();
 	}
 
 	private void CheckFertilizeTime()
 	{
-		if (fertilizeTime.CompareTo(DateTime.Now) <= 0)
-		{
-			_plant.ResetDecorator(this);
-		}
+		if (_fertilizeTime > DateTime.Now)
+			return;
+
+		_plant.Data.IsFertilized = false;
+		_plant.ResetDecorator(this);
 	}
 }
