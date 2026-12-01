@@ -23,15 +23,22 @@ public class Plant : InitializableObject
 	[SerializeField] private float _transitionScaleDurationTime = 0.5f;
 	[SerializeField] private Ease _transitionScaleEase;
 
+	[Header("Destroy Tween Settings")]
+	[SerializeField] private float _destroyScaleDurationTime = 0.3f;
+	[SerializeField] private Ease _destroyScaleEase;
+
 	[Inject] private readonly CollectionSystem _collectionSystem;
 	[Inject] private readonly ResourceFlyer _flyer;
 	[Inject] private readonly UIService _uIService;
 
+	private bool _isDestroying;
+	private Vector3 _initialScale;
 	private PlantItem _plantItem;
 	private PlantPlaceableData _placeableData;
 	private PlantStage _stage;
 	private PlantState _state;
 	private Tween _tweenTransitionScale;
+	private Tween _tweenDestroyScale;
 
 	public PlantItem Item => _plantItem;
 	public PlantPlaceableData Data => _placeableData;
@@ -40,18 +47,23 @@ public class Plant : InitializableObject
 
 	void Awake()
 	{
+		_initialScale = _spriteRenderer.transform.localScale;
+
 		_placeableObject.Place();
 		_placeableObject.OnPlaceEvent += PlaceableObject_OnPlaceEvent;
 	}
 
 	void Update()
 	{
+		if (_isDestroying || _state == null) return;
+
 		_state.UpdateState();
 	}
 
 	void OnDestroy()
 	{
 		_tweenTransitionScale?.Kill();
+		_tweenDestroyScale?.Kill();
 	}
 
 	public override void Initialize(InitializableItem initializableItem, PlaceableData savedPlaceableData)
@@ -61,7 +73,7 @@ public class Plant : InitializableObject
 		{
 			_placeableData = new PlantPlaceableData(_plantItem.Id, transform.position, _state);
 			SetState(_plantItem.Stages.Count > 1 ? new Growth(this) : new WaitHarvest(this));
-			SetStage(_plantItem.Stages[0], false);
+			SetStage(0, _plantItem.Stages[0], false);
 			_collectionSystem.AddPlaceable(_placeableData);
 		}
 		else
@@ -70,7 +82,7 @@ public class Plant : InitializableObject
 			LoadState(_placeableData.State);
 			int stageIndex = Mathf.Clamp(_placeableData.Stage, 0, _plantItem.Stages.Count - 1);
 			_placeableData.Stage = stageIndex;
-			SetStage(_plantItem.Stages[stageIndex], false);
+			SetStage(stageIndex, _plantItem.Stages[stageIndex], false);
 			_placeableData.State.Initialize(this);
 		}
 	}
@@ -135,17 +147,26 @@ public class Plant : InitializableObject
 		}
 	}
 
-	public void SetStage(PlantStage plantStage, bool animated)
+	public void SetStage(int stageIndex, PlantStage plantStage, bool animated)
 	{
+		if (_isDestroying) return;
+
 		_stage = plantStage;
 
+		stageIndex = Mathf.Clamp(stageIndex, 0, _plantItem.Stages.Count - 1);
+
 		if (_placeableData != null)
-			_placeableData.Stage = _plantItem.Stages.IndexOf(_stage);
+			_placeableData.Stage = stageIndex;
 
 		if (animated)
 			TweenUpdateSprite();
 		else
+		{
+			_tweenTransitionScale?.Kill(true);
+			_tweenTransitionScale = null;
+
 			UpdateSprite();
+		}
 	}
 
 	public void SetState(PlantState plantState)
@@ -240,13 +261,31 @@ public class Plant : InitializableObject
 
 	private void TweenUpdateSprite()
 	{
-		_tweenTransitionScale = _spriteRenderer.transform.DOScaleY(_transitionEndScaleY, _transitionScaleDurationTime)
+		_tweenTransitionScale?.Kill();
+		_tweenTransitionScale = _spriteRenderer.transform
+			.DOScaleY(_initialScale.y * _transitionEndScaleY, _transitionScaleDurationTime)
+			.From(_initialScale)
 			.SetEase(_transitionScaleEase)
 			.OnComplete(() =>
 			{
 				_tweenTransitionScale = null;
-				_spriteRenderer.transform.localScale = Vector3.one;
+				_spriteRenderer.transform.localScale = _initialScale;
 				UpdateSprite();
+			});
+	}
+
+	private void TweenDestroy()
+	{
+		_tweenTransitionScale?.Kill(true);
+		_tweenTransitionScale = null;
+
+		_tweenDestroyScale = _spriteRenderer.transform.DOScale(Vector3.zero, _destroyScaleDurationTime)
+			.From(_initialScale)
+			.SetEase(_destroyScaleEase)
+			.OnComplete(() =>
+			{
+				_tweenDestroyScale = null;
+				Destroy(gameObject);
 			});
 	}
 
@@ -286,8 +325,11 @@ public class Plant : InitializableObject
 
 	private void Destroy()
 	{
+		if (_isDestroying) return;
+		_isDestroying = true;
+
 		_collectionSystem.RemovePlaceable(_placeableData);
 		_placeableObject.Clear();
-		Destroy(gameObject);
+		TweenDestroy();
 	}
 }

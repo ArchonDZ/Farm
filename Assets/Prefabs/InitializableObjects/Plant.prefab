@@ -209,6 +209,8 @@ MonoBehaviour:
   _transitionEndScaleY: 1.1
   _transitionScaleDurationTime: 0.5
   _transitionScaleEase: 28
+  _destroyScaleDurationTime: 0.2
+  _destroyScaleEase: 26
 --- !u!1 &9009390609387873145
 GameObject:
   m_ObjectHideFlags: 0

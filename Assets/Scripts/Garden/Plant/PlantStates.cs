@@ -102,7 +102,7 @@ public class Growth : PlantState
 
 		if (nextStageIndex <= _plant.Item.Stages.Count - 1)
 		{
-			_plant.SetStage(_plant.Item.Stages[nextStageIndex], animated);
+			_plant.SetStage(nextStageIndex, _plant.Item.Stages[nextStageIndex], animated);
 		}
 
 		int indexNextStage = nextStageIndex + 1;
