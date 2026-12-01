@@ -15,7 +15,6 @@ public struct PlantStage
 public class Plant : InitializableObject
 {
 	[SerializeField] private SpriteRenderer _spriteRenderer;
-	[SerializeField] private PolygonCollider2D _polygonCollider;
 	[SerializeField] private PlaceableObject _placeableObject;
 	[SerializeField] private PlantStateIndicator _stateIndicator;
 
@@ -254,7 +253,6 @@ public class Plant : InitializableObject
 	private void UpdateSprite()
 	{
 		_spriteRenderer.sprite = _stage.sprite;
-		_polygonCollider.UpdateColliderToSprite(_stage.sprite);
 	}
 
 	private void UpdateStateData(PlantState plantState)

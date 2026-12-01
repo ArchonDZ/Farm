@@ -3253,6 +3253,7 @@ GameObject:
   - component: {fileID: 1024981277}
   - component: {fileID: 1024981275}
   - component: {fileID: 1024981279}
+  - component: {fileID: 1024981280}
   m_Layer: 5
   m_Name: FertilizerlTool
   m_TagString: Untagged
@@ -3349,6 +3350,22 @@ MonoBehaviour:
   _appearScaleDuration: 0.3
   _appearFromScale: 0.5
   _appearEase: 27
+--- !u!114 &1024981280
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1024981273}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f94e3d0afaa7a66428d4740a5fed7d07, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _punchScale: {x: 0.2, y: 0.2, z: 0}
+  _duration: 0.25
+  _vibrato: 1
+  _elasticity: 0.5
 --- !u!1 &1061772362
 GameObject:
   m_ObjectHideFlags: 0
@@ -4360,6 +4377,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _inventoryTransform: {fileID: 1437658747}
+  _fertilizeToolTransform: {fileID: 1024981274}
 --- !u!1 &1250162843
 GameObject:
   m_ObjectHideFlags: 0
@@ -5656,9 +5674,9 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 530, y: -50}
+  m_AnchoredPosition: {x: 594, y: -110}
   m_SizeDelta: {x: 128, y: 120}
-  m_Pivot: {x: 0, y: 1}
+  m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1437658749
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 9164066046946294246}
   - component: {fileID: 2760583921709345730}
   - component: {fileID: 5726270232103022830}
+  - component: {fileID: 5661681446151102510}
   m_Layer: 7
   m_Name: CompostBin
   m_TagString: Untagged
@@ -137,7 +138,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _maxFillAmount: 3
-  _fillInterval: 1
+  _fillInterval: 0.5
   _fullIndicator: {fileID: 4211473241275541998}
   _spriteTransition: {fileID: 7343097901136549766}
   _fertilizerCollectibleItem: {fileID: 11400000, guid: 689ab2c1b45770e48a71a6f97b50c241, type: 2}
@@ -148,6 +149,22 @@ MonoBehaviour:
   - {fileID: 414614713, guid: e1eba5a388f60c342a03874b497363c6, type: 3}
   - {fileID: 2020996698, guid: e1eba5a388f60c342a03874b497363c6, type: 3}
   - {fileID: -210326283, guid: e1eba5a388f60c342a03874b497363c6, type: 3}
+--- !u!114 &5661681446151102510
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2903033592056680559}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f94e3d0afaa7a66428d4740a5fed7d07, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _punchScale: {x: 0.1, y: 0.1, z: 0}
+  _duration: 0.3
+  _vibrato: 1
+  _elasticity: 0.5
 --- !u!1 &4211473241275541998
 GameObject:
   m_ObjectHideFlags: 0

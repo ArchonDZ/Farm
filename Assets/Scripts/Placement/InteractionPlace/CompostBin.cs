@@ -1,4 +1,3 @@
-using R3;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -18,6 +17,8 @@ public class CompostBin : MonoBehaviour, IInteractionPlace, IPointerClickHandler
 
 	[Inject] private readonly SaveSystem _saveSystem;
 	[Inject] private readonly CollectionSystem _collectionSystem;
+	[Inject] private readonly ResourceFlyer _flyer;
+	[Inject] private readonly UIService _uIService;
 
 	private CompostBinData _data;
 	private float _lastInteractionTime;
@@ -33,7 +34,7 @@ public class CompostBin : MonoBehaviour, IInteractionPlace, IPointerClickHandler
 			_data = new CompostBinData();
 			_saveSystem.AddSave(_data);
 		}
-		_data.ReactiveAmount.Subscribe(CheckAmount).AddTo(this);
+		CheckAmount(_data.Amount);
 	}
 
 	#region IInteractionPlace
@@ -48,8 +49,7 @@ public class CompostBin : MonoBehaviour, IInteractionPlace, IPointerClickHandler
 			collectibleObject.CollectibleItem is CropCollectibleItem)
 		{
 			collectibleObject.Spend();
-			_data.Amount++;
-			_spriteTransition.Play(collectibleObject.CollectibleItem.Icon, placementHelper.transform.position, Vector3.up, transform.position, Vector3.up, 0.8f);
+			AddAmount(collectibleObject.CollectibleItem.Icon, placementHelper.transform, transform);
 		}
 	}
 
@@ -64,8 +64,7 @@ public class CompostBin : MonoBehaviour, IInteractionPlace, IPointerClickHandler
 		if (placeableObject.TryGetComponent(out Plant plant))
 		{
 			plant.Dig();
-			_data.Amount++;
-			_spriteTransition.Play(plant.Stage.sprite, placementHelper.transform.position, Vector3.up, transform.position, Vector3.up, 0.8f);
+			AddAmount(plant.Stage.sprite, placementHelper.transform, transform);
 		}
 	}
 	#endregion
@@ -78,10 +77,28 @@ public class CompostBin : MonoBehaviour, IInteractionPlace, IPointerClickHandler
 			_collectionSystem.AddDrop(new Drop(1, _fertilizerCollectibleItem));
 			_fullIndicator.SetActive(false);
 			_particle.Stop();
-			_data.Amount = 0;
+			CleanOut();
+
+			_flyer.Play(
+				_fertilizerCollectibleItem.Icon,
+				_fullIndicator.transform,
+				_uIService.FertilizeToolTransform
+			);
 		}
 	}
 	#endregion
+
+	private void AddAmount(Sprite sprite, Transform from, Transform to)
+	{
+		int progress = ++_data.Amount;
+		_flyer.Play(sprite, from, to, onComplete: () => CheckAmount(progress));
+	}
+
+	private void CleanOut()
+	{
+		_data.Amount = 0;
+		SetStage(0);
+	}
 
 	private void CheckAmount(int amount)
 	{
@@ -104,10 +121,7 @@ public class CompostBin : MonoBehaviour, IInteractionPlace, IPointerClickHandler
 	[Serializable]
 	private class CompostBinData : ISaveData
 	{
-		[SerializeField] private readonly SerializableReactiveProperty<int> amount = new SerializableReactiveProperty<int>();
-
-		public ReadOnlyReactiveProperty<int> ReactiveAmount => amount;
-		public int Amount { get => amount.Value; set => amount.Value = value; }
+		public int Amount;
 	}
 	#endregion
 }

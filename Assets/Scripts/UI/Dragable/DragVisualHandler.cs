@@ -21,7 +21,7 @@ public class DragVisualHandler : MonoBehaviour, IBeginDragHandler, IDragHandler,
 	void Awake()
 	{
 		_icon = GetComponent<Image>();
-		_originScale = _icon.transform.localScale;
+		_originScale = transform.localScale;
 	}
 
 	public void OnBeginDrag(PointerEventData eventData)
@@ -42,7 +42,7 @@ public class DragVisualHandler : MonoBehaviour, IBeginDragHandler, IDragHandler,
 		{
 			_icon.enabled = true;
 			_tween = DOTween.Sequence()
-				.Append(_icon.transform.DOScale(_originScale, _appearScaleDuration)
+				.Append(transform.DOScale(_originScale, _appearScaleDuration)
 					.From(_appearFromScale)
 					.SetEase(Ease.OutBack))
 				.OnComplete(() => _icon.raycastTarget = true);

@@ -19,7 +19,7 @@ public class TargetBounce : MonoBehaviour
 
 	public void Play()
 	{
-		_bounceTween?.Kill();
+		transform.DOKill();
 		_bounceTween = transform
 			.DOPunchScale(_punchScale, _duration, _vibrato, _elasticity)
 			.OnKill(ResetScale);
