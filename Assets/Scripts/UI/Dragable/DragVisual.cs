@@ -14,8 +14,8 @@ public class DragVisual : MonoBehaviour
 	[SerializeField] private float _selectedScale = 1.12f;
 	[SerializeField] private float _showDuration = 0.18f;
 	[SerializeField] private float _hideDuration = 0.3f;
-	[SerializeField] private Vector3 _shakeValue = Vector3.forward * 5f;
-	[SerializeField] private float _shakeIntencity = 0.3f;
+	[SerializeField] private Vector3 _shakeValue = Vector3.forward * 7f;
+	[SerializeField] private float _shakeIntencity = 0.4f;
 
 	private Tween _appearTween;
 	private Tween _shakeTween;
@@ -28,7 +28,7 @@ public class DragVisual : MonoBehaviour
 		gameObject.SetActive(false);
 	}
 
-	public void Show(Sprite sprite, Vector2 screenPosition)
+	public void Show(Sprite sprite, Vector2 size, Vector2 screenPosition)
 	{
 		_appearTween?.Kill(true);
 
@@ -36,6 +36,7 @@ public class DragVisual : MonoBehaviour
 		SetPosition(screenPosition);
 
 		_icon.sprite = sprite;
+		_icon.rectTransform.sizeDelta = size;
 		_canvasGroup.alpha = 1f;
 		gameObject.SetActive(true);
 

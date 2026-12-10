@@ -1,4 +1,5 @@
 using System;
+using DG.Tweening;
 using UnityEngine;
 using Zenject;
 
@@ -10,6 +11,10 @@ public class PlacementHelper : MonoBehaviour
 	[SerializeField] private SpriteRenderer _spriteRenderer;
 	[SerializeField] private PlaceableObject _placeableObject;
 	[SerializeField] private PlacementPreview _placementPreview;
+	[Header("Animation")]
+	[SerializeField] private Vector3 _shakeValue = Vector3.forward * 7f;
+	[SerializeField] private float _shakeIntencity = 0.4f;
+	[SerializeField] private float _stickDuration = 0.3f;
 
 	[Inject] private readonly Camera _mainCamera;
 
@@ -18,6 +23,8 @@ public class PlacementHelper : MonoBehaviour
 	private Func<bool> _canPlace;
 	private CollectibleObject _collectibleObject;
 	private PlaceableObject _replaceableObject;
+	private Tween _shakeTween;
+	private Tween _localStickMoveTween;
 
 	public bool CanBePlacedOnTile => _canPlace?.Invoke() ?? false;
 
@@ -25,6 +32,12 @@ public class PlacementHelper : MonoBehaviour
 	{
 		UpdatePosition();
 		_action?.Invoke(_result);
+	}
+
+	private void OnDisable()
+	{
+		_shakeTween?.Kill();
+		_localStickMoveTween?.Kill();
 	}
 
 	public void ActivateCollectibleForEveryFrame(CollectibleObject collectibleObject, Sprite sprite)
@@ -51,6 +64,7 @@ public class PlacementHelper : MonoBehaviour
 		_canPlace = () => _replaceableObject.CanBePlaced(transform.position);
 		_result = InteractionPlaceableObject;
 		Activate(spriteRenderer.sprite);
+		PlayStickAnimation();
 		EnablePreview();
 	}
 
@@ -81,6 +95,7 @@ public class PlacementHelper : MonoBehaviour
 		_spriteRenderer.sprite = sprite;
 		gameObject.SetActive(true);
 		UpdatePosition();
+		StartAnimation();
 	}
 
 	private void UpdatePosition()
@@ -88,6 +103,22 @@ public class PlacementHelper : MonoBehaviour
 		Vector3 mousePos = _mainCamera.ScreenToWorldPoint(Input.mousePosition);
 		mousePos.z = 0;
 		transform.position = mousePos;
+	}
+
+	private void StartAnimation()
+	{
+		_shakeTween?.Kill();
+		_spriteRenderer.transform.localRotation = Quaternion.identity;
+		_shakeTween = _spriteRenderer.transform.DOLocalRotate(_shakeValue, _shakeIntencity)
+			.SetLoops(-1, LoopType.Yoyo);
+	}
+
+	private void PlayStickAnimation()
+	{
+		_localStickMoveTween?.Kill();
+		_localStickMoveTween = _spriteRenderer.transform.DOLocalMove(Vector3.zero, _stickDuration)
+			.From(_spriteRenderer.transform.InverseTransformPoint(_replaceableObject.transform.position))
+			.SetEase(Ease.OutBack);
 	}
 
 	private void EveryFrameInterval(Action action)

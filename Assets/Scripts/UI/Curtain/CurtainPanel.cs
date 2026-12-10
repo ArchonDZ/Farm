@@ -6,6 +6,7 @@ public abstract class CurtainPanel : MonoBehaviour
 	[SerializeField] private Button _buttonOpen;
 
 	protected bool _isOpened;
+	protected bool _isSwitching;
 
 	void Awake()
 	{
@@ -13,8 +14,16 @@ public abstract class CurtainPanel : MonoBehaviour
 		VirtualAwake();
 	}
 
+	void OnDestroy()
+	{
+		VirtualOnDestroy();
+	}
+
 	protected void ChangePanel()
 	{
+		if (_isSwitching) return;
+		_isSwitching = true;
+
 		if (_isOpened)
 		{
 			ClosePanel();
@@ -26,7 +35,8 @@ public abstract class CurtainPanel : MonoBehaviour
 	}
 
 	protected virtual void VirtualAwake() { }
+	protected virtual void VirtualOnDestroy() { }
 
-	public abstract void ClosePanel();
 	public abstract void OpenPanel();
+	public abstract void ClosePanel();
 }

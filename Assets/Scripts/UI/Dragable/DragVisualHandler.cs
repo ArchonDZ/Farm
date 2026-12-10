@@ -28,7 +28,7 @@ public class DragVisualHandler : MonoBehaviour, IBeginDragHandler, IDragHandler,
 	{
 		_icon.enabled = false;
 		_icon.raycastTarget = false;
-		_dragVisual.Show(_icon.sprite, eventData.position);
+		_dragVisual.Show(_icon.sprite, _icon.rectTransform.rect.size, eventData.position);
 	}
 
 	public void OnDrag(PointerEventData eventData)

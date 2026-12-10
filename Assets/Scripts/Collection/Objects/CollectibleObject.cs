@@ -4,7 +4,6 @@ using UnityEngine;
 using UnityEngine.UI;
 using Zenject;
 
-[RequireComponent(typeof(DragableUIFromCurtain))]
 public class CollectibleObject : MonoBehaviour
 {
 	[SerializeField] private DragableUIFromCurtain _dragable;
