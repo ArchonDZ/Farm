@@ -240,6 +240,13 @@ public class WaitHarvest : PlantState
 }
 
 [Serializable]
+public class Destroyed : PlantState
+{
+	public Destroyed(Plant plant) : base(plant) { }
+
+	public override void UpdateState() { }
+}
+
 public abstract class StateDecorator : PlantState
 {
 	[SerializeField] protected PlantState packedPlantState;

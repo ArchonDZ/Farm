@@ -31,7 +31,6 @@ public class Plant : InitializableObject
 	[Inject] private readonly ResourceFlyer _flyer;
 	[Inject] private readonly UIService _uIService;
 
-	private bool _isDestroying;
 	private Vector3 _initialScale;
 	private PlantItem _plantItem;
 	private PlantPlaceableData _placeableData;
@@ -55,7 +54,7 @@ public class Plant : InitializableObject
 
 	void Update()
 	{
-		if (_isDestroying || _state == null) return;
+		if (_state == null) return;
 
 		_state.UpdateState();
 	}
@@ -89,7 +88,7 @@ public class Plant : InitializableObject
 
 	public void Dig()
 	{
-		Destroy();
+		Delete(false);
 	}
 
 	public void Irrigate()
@@ -131,12 +130,14 @@ public class Plant : InitializableObject
 				);
 			}
 
-			Destroy();
+			Delete();
 		}
 	}
 
 	public void Fertilize(float accelerationGrowth)
 	{
+		if (_state is Destroyed) return;
+
 		if (!TryGetDecorator(out Fertilized fertilized))
 		{
 			SetDecorator(new Fertilized(this, _state, accelerationGrowth));
@@ -149,10 +150,9 @@ public class Plant : InitializableObject
 
 	public void SetStage(int stageIndex, PlantStage plantStage, bool animated)
 	{
-		if (_isDestroying) return;
+		if (_state is Destroyed) return;
 
 		_stage = plantStage;
-
 		stageIndex = Mathf.Clamp(stageIndex, 0, _plantItem.Stages.Count - 1);
 
 		if (_placeableData != null)
@@ -171,6 +171,8 @@ public class Plant : InitializableObject
 
 	public void SetState(PlantState plantState)
 	{
+		if (_state is Destroyed) return;
+
 		if (_state is StateDecorator decorator)
 		{
 			decorator.PackState(plantState);
@@ -186,6 +188,8 @@ public class Plant : InitializableObject
 
 	public void SetDecorator(StateDecorator stateDecorator)
 	{
+		if (_state is Destroyed) return;
+
 		_state = stateDecorator;
 		UpdateStateData(_state);
 		_stateIndicator.SetDecorator(stateDecorator);
@@ -193,6 +197,8 @@ public class Plant : InitializableObject
 
 	public void ResetDecorator(StateDecorator stateDecoratorReset)
 	{
+		if (_state is Destroyed) return;
+
 		if (_state is StateDecorator decorator)
 		{
 			if (ReferenceEquals(decorator, stateDecoratorReset))
@@ -323,13 +329,15 @@ public class Plant : InitializableObject
 		_collectionSystem.AddDrops(drops);
 	}
 
-	private void Destroy()
+	private void Delete(bool animated = true)
 	{
-		if (_isDestroying) return;
-		_isDestroying = true;
+		if (_state is Destroyed) return;
 
+		SetState(new Destroyed(this));
 		_collectionSystem.RemovePlaceable(_placeableData);
 		_placeableObject.Clear();
-		TweenDestroy();
+
+		if (animated)
+			TweenDestroy();
 	}
 }
