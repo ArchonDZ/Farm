@@ -12,6 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9fb3d853ce19b0446820223b5ab4b20b, type: 3}
   m_Name: SeedCollectibleLoadConfig
   m_EditorClassIdentifier: 
-  FullDatabase: 6
+  FullDatabase: 2
   IDDistinct: 
   IDRanges: []

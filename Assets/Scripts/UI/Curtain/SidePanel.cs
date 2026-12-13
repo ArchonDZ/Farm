@@ -14,6 +14,7 @@ public class SidePanel : CurtainPanel
 
 	protected override void VirtualAwake()
 	{
+		_visualTransformPanel.gameObject.SetActive(false);
 		_closeAreaButton.onClick.AddListener(ChangePanel);
 	}
 
