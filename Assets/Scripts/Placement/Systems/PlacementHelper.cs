@@ -17,6 +17,7 @@ public class PlacementHelper : MonoBehaviour
 	[SerializeField] private float _stickDuration = 0.3f;
 
 	[Inject] private readonly Camera _mainCamera;
+	[Inject] private readonly SoilPlacementService _soilPlacementService;
 
 	private Action _result;
 	private Action<Action> _action;
@@ -27,6 +28,7 @@ public class PlacementHelper : MonoBehaviour
 	private Tween _localStickMoveTween;
 
 	public bool CanBePlacedOnTile => _canPlace?.Invoke() ?? false;
+	public bool IsInteracting => _action != null;
 
 	void Update()
 	{
@@ -149,7 +151,10 @@ public class PlacementHelper : MonoBehaviour
 		if (TryRaycast(out IInteractionPlace interactionPlace))
 		{
 			interactionPlace.Interaction(this, _collectibleObject);
+			return;
 		}
+
+		_soilPlacementService.TryPlant(this, _collectibleObject);
 	}
 
 	private void InteractionPlaceableObject()
@@ -158,10 +163,11 @@ public class PlacementHelper : MonoBehaviour
 		{
 			interactionPlace.Interaction(this, _replaceableObject);
 		}
-		else
+		else if (!_soilPlacementService.TryMovePlant(this, _replaceableObject))
 		{
 			FinishReplacePlaceable();
 		}
+
 		DisablePreview();
 	}
 

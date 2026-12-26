@@ -78,7 +78,7 @@ SpriteRenderer:
   m_LightmapParameters: {fileID: 0}
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 1
+  m_SortingOrder: 10
   m_Sprite: {fileID: 1913242181, guid: e1eba5a388f60c342a03874b497363c6, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
@@ -149,6 +149,11 @@ MonoBehaviour:
   - {fileID: 414614713, guid: e1eba5a388f60c342a03874b497363c6, type: 3}
   - {fileID: 2020996698, guid: e1eba5a388f60c342a03874b497363c6, type: 3}
   - {fileID: -210326283, guid: e1eba5a388f60c342a03874b497363c6, type: 3}
+  _drops:
+  - Count: 1
+    CollectibleItem: {fileID: 11400000, guid: 689ab2c1b45770e48a71a6f97b50c241, type: 2}
+  - Count: 1
+    CollectibleItem: {fileID: 11400000, guid: 560907c2a32388f45a1c2dc48cc765e4, type: 2}
 --- !u!114 &5661681446151102510
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -237,7 +242,7 @@ SpriteRenderer:
   m_LightmapParameters: {fileID: 0}
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 2
+  m_SortingOrder: 12
   m_Sprite: {fileID: -1832203539, guid: 72ea277179762f04786b2a0b208e0c09, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
@@ -322,7 +327,7 @@ SpriteRenderer:
   m_LightmapParameters: {fileID: 0}
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 1
+  m_SortingOrder: 11
   m_Sprite: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
@@ -5144,7 +5149,7 @@ ParticleSystemRenderer:
   m_LightmapParameters: {fileID: 0}
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 1
+  m_SortingOrder: 11
   m_RenderMode: 0
   m_MeshDistribution: 0
   m_SortMode: 0

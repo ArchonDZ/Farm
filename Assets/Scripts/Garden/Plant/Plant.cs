@@ -1,4 +1,5 @@
 using DG.Tweening;
+using R3;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -27,10 +28,20 @@ public class Plant : InitializableObject
 	[SerializeField] private float _destroyScaleDurationTime = 0.3f;
 	[SerializeField] private Ease _destroyScaleEase;
 
+	[Header("Soil")]
+	[SerializeField, Min(0f)] private float _soilConsumptionMultiplier = 1f;
+	[SerializeField, Range(0f, 1f)] private float _thirstThreshold = 0.3f;
+
+	[Inject] private readonly SoilSystem _soilSystem;
+	[Inject] private readonly GameTimeService _gameTimeService;
 	[Inject] private readonly CollectionSystem _collectionSystem;
 	[Inject] private readonly ResourceFlyer _flyer;
 	[Inject] private readonly UIService _uIService;
 
+	private bool _isSoilRegistered;
+	private bool _isSoilThirsty;
+	private Vector3Int _soilPosition;
+	private IDisposable _soilSubscription;
 	private Vector3 _initialScale;
 	private PlantItem _plantItem;
 	private PlantPlaceableData _placeableData;
@@ -43,13 +54,14 @@ public class Plant : InitializableObject
 	public PlantPlaceableData Data => _placeableData;
 	public PlantState State => _state;
 	public PlantStage Stage => _stage;
+	public DateTime CurrentTime => _gameTimeService.UtcNow;
 
 	void Awake()
 	{
 		_initialScale = _spriteRenderer.transform.localScale;
 
-		_placeableObject.Place();
 		_placeableObject.OnPlaceEvent += PlaceableObject_OnPlaceEvent;
+		_placeableObject.Place();
 	}
 
 	void Update()
@@ -59,8 +71,13 @@ public class Plant : InitializableObject
 		_state.UpdateState();
 	}
 
-	void OnDestroy()
+	private void OnDestroy()
 	{
+		_soilSubscription?.Dispose();
+		_soilSubscription = null;
+
+		_placeableObject.OnPlaceEvent -= PlaceableObject_OnPlaceEvent;
+
 		_tweenTransitionScale?.Kill();
 		_tweenDestroyScale?.Kill();
 	}
@@ -78,12 +95,19 @@ public class Plant : InitializableObject
 		else
 		{
 			_placeableData = savedPlaceableData as PlantPlaceableData;
+			_placeableData.GrowthTime = _gameTimeService.NormalizeSavedTime(_placeableData.GrowthTime);
+			_placeableData.PestTime = _gameTimeService.NormalizeSavedTime(_placeableData.PestTime);
+			_placeableData.ThirstTime = _gameTimeService.NormalizeSavedTime(_placeableData.ThirstTime);
+			_placeableData.State?.NormalizeTime(_gameTimeService);
+
 			LoadState(_placeableData.State);
 			int stageIndex = Mathf.Clamp(_placeableData.Stage, 0, _plantItem.Stages.Count - 1);
 			_placeableData.Stage = stageIndex;
 			SetStage(stageIndex, _plantItem.Stages[stageIndex], false);
 			_placeableData.State.Initialize(this);
 		}
+
+		RegisterSoil();
 	}
 
 	public void Dig()
@@ -93,14 +117,10 @@ public class Plant : InitializableObject
 
 	public void Irrigate()
 	{
-		if (_state is Thirst thirst)
-		{
-			thirst.EndState();
-		}
-		else if (_state is StateDecorator decorator && decorator.TryGetPlantState(out Thirst decoratedThirst))
-		{
-			decoratedThirst.EndState();
-		}
+		if (!_isSoilRegistered)
+			return;
+
+		_soilSystem.Water(_soilPosition);
 	}
 
 	public void Spray()
@@ -171,7 +191,8 @@ public class Plant : InitializableObject
 
 	public void SetState(PlantState plantState)
 	{
-		if (_state is Destroyed) return;
+		if (_state is Destroyed)
+			return;
 
 		if (_state is StateDecorator decorator)
 		{
@@ -310,7 +331,21 @@ public class Plant : InitializableObject
 
 	private void PlaceableObject_OnPlaceEvent()
 	{
+		if (_placeableData == null)
+			return;
+
 		_placeableData.Position = transform.position;
+
+		if (!_isSoilRegistered)
+			return;
+
+		Vector3Int newPosition = _placeableObject.GridPosition;
+
+		if (newPosition == _soilPosition)
+			return;
+
+		UnregisterSoil();
+		RegisterSoil();
 	}
 
 	private void Drop(out List<Drop> drops)
@@ -329,15 +364,151 @@ public class Plant : InitializableObject
 		_collectionSystem.AddDrops(drops);
 	}
 
+	#region Soil
+
+	public void RefreshSoilState()
+	{
+		if (!_isSoilRegistered)
+			return;
+
+		ApplySoilState(_soilSystem.GetPlantState(_soilPosition));
+	}
+
+	private void RegisterSoil()
+	{
+		if (_isSoilRegistered || _state is Destroyed)
+			return;
+
+		_soilPosition = _placeableObject.GridPosition;
+
+		float consumptionMultiplier = _soilConsumptionMultiplier;
+
+		if (!_soilSystem.RegisterPlant(
+			_soilPosition,
+			consumptionMultiplier,
+			_thirstThreshold,
+			out SoilChangedEvent soilState))
+		{
+			return;
+		}
+
+		_isSoilRegistered = true;
+		_soilSubscription = _soilSystem.OnSoilChanged.Subscribe(OnSoilChanged);
+		ApplySoilState(soilState);
+	}
+
+	private void UnregisterSoil()
+	{
+		if (!_isSoilRegistered)
+			return;
+
+		_soilSubscription?.Dispose();
+		_soilSubscription = null;
+
+		_soilSystem.UnregisterPlant(_soilPosition);
+
+		_isSoilRegistered = false;
+		_isSoilThirsty = false;
+	}
+
+	private void OnSoilChanged(SoilChangedEvent soilEvent)
+	{
+		if (!_isSoilRegistered || soilEvent.Position != _soilPosition)
+			return;
+
+		ApplySoilState(soilEvent);
+	}
+
+	private void ApplySoilState(SoilChangedEvent soilEvent)
+	{
+		_isSoilThirsty = soilEvent.IsThirsty;
+
+		if (_state is Destroyed || _state is WaitHarvest)
+			return;
+
+		if (_isSoilThirsty)
+		{
+			BeginThirst();
+		}
+		else
+		{
+			EndThirst();
+		}
+	}
+
+	private void BeginThirst()
+	{
+		if (HasThirst() || HasPest())
+			return;
+
+		Growth growth = GetGrowthState();
+
+		if (growth == null)
+			return;
+
+		SetState(new Thirst(this, growth));
+	}
+
+	private void EndThirst()
+	{
+		if (_state is Thirst thirst)
+		{
+			thirst.EndState();
+		}
+		else if (_state is StateDecorator decorator && decorator.TryGetPlantState(out Thirst decoratedThirst))
+		{
+			decoratedThirst.EndState();
+		}
+	}
+
+	private bool HasThirst()
+	{
+		if (_state is Thirst)
+			return true;
+
+		return _state is StateDecorator decorator
+			&& decorator.TryGetPlantState(out Thirst _);
+	}
+
+	private bool HasPest()
+	{
+		if (_state is Pest)
+			return true;
+
+		return _state is StateDecorator decorator
+			&& decorator.TryGetPlantState(out Pest _);
+	}
+
+	private Growth GetGrowthState()
+	{
+		if (_state is Growth growth)
+			return growth;
+
+		if (_state is StateDecorator decorator
+			&& decorator.TryGetPlantState(out Growth decoratedGrowth))
+		{
+			return decoratedGrowth;
+		}
+
+		return null;
+	}
+
+	#endregion
+
 	private void Delete(bool animated = true)
 	{
-		if (_state is Destroyed) return;
+		if (_state is Destroyed)
+			return;
 
+		UnregisterSoil();
 		SetState(new Destroyed(this));
+
 		_collectionSystem.RemovePlaceable(_placeableData);
 		_placeableObject.Clear();
 
 		if (animated)
 			TweenDestroy();
+		else
+			Destroy(gameObject);
 	}
 }

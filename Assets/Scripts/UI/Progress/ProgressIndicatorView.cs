@@ -14,6 +14,8 @@ public class ProgressIndicatorView : MonoBehaviour
 	[Inject] private readonly Camera _mainCamera;
 
 	private Transform _target;
+	private Vector3 _worldPosition;
+	private bool _usesWorldPosition;
 	private IDisposable _progressSubscription;
 
 	private Camera CanvasCamera =>
@@ -28,12 +30,16 @@ public class ProgressIndicatorView : MonoBehaviour
 
 	private void LateUpdate()
 	{
-		if (_target == null)
+		if (!_usesWorldPosition && _target == null)
 			return;
+
+		Vector3 targetPosition = _usesWorldPosition
+			? _worldPosition
+			: _target.position;
 
 		Vector3 screenPosition = RectTransformUtility.WorldToScreenPoint(
 			_mainCamera,
-			_target.position + _worldOffset);
+			targetPosition + _worldOffset);
 
 		if (_canvas.renderMode == RenderMode.ScreenSpaceOverlay)
 		{
@@ -63,16 +69,16 @@ public class ProgressIndicatorView : MonoBehaviour
 		if (target == null)
 			throw new ArgumentNullException(nameof(target));
 
-		if (progress == null)
-			throw new ArgumentNullException(nameof(progress));
-
-		Hide();
-
+		ShowInternal(progress);
 		_target = target;
-		_fillImage.fillAmount = 0f;
-		_root.SetActive(true);
+		_usesWorldPosition = false;
+	}
 
-		_progressSubscription = progress.Subscribe(SetProgress);
+	public void Show(Vector3 worldPosition, Observable<float> progress)
+	{
+		ShowInternal(progress);
+		_worldPosition = worldPosition;
+		_usesWorldPosition = true;
 	}
 
 	public void Hide()
@@ -81,8 +87,22 @@ public class ProgressIndicatorView : MonoBehaviour
 		_progressSubscription = null;
 
 		_target = null;
+		_usesWorldPosition = false;
 		_fillImage.fillAmount = 0f;
-		_root.SetActive(false);
+
+		if (_root != null)
+			_root.SetActive(false);
+	}
+
+	private void ShowInternal(Observable<float> progress)
+	{
+		if (progress == null)
+			throw new ArgumentNullException(nameof(progress));
+
+		Hide();
+		_fillImage.fillAmount = 0f;
+		_root.SetActive(true);
+		_progressSubscription = progress.Subscribe(SetProgress);
 	}
 
 	private void SetProgress(float value)

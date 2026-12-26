@@ -18,6 +18,8 @@ public abstract class PlantState
 	}
 
 	public abstract void UpdateState();
+
+	public virtual void NormalizeTime(GameTimeService gameTimeService) { }
 }
 
 [Serializable]
@@ -25,8 +27,7 @@ public class Growth : PlantState
 {
 	public Growth(Plant plant) : base(plant)
 	{
-		InitializeGrowth(DateTime.Now, true);
-		RecoverThirst();
+		InitializeGrowth(_plant.CurrentTime, true);
 		RecoverPest();
 	}
 
@@ -43,7 +44,7 @@ public class Growth : PlantState
 
 	public override void UpdateState()
 	{
-		DateTime now = DateTime.Now;
+		DateTime now = _plant.CurrentTime;
 
 		if (_plant.Data.PestTime.CompareTo(now) <= 0)
 		{
@@ -56,35 +57,22 @@ public class Growth : PlantState
 			RecoverPest();
 		}
 
-		if (_plant.Data.ThirstTime.CompareTo(now) <= 0)
-		{
-			_plant.SetState(new Thirst(_plant, this));
-			return;
-		}
-
 		if (_plant.Data.GrowthTime.CompareTo(now) <= 0)
 		{
 			InitializeGrowth(now, true);
 		}
 	}
 
-	public void RecoverThirst()
-	{
-		_plant.Data.ThirstTime = DateTime.Now.AddSeconds(
-			_plant.Item.ThirstTimeSpan.TotalSeconds
-		);
-	}
-
 	public void RecoverPest()
 	{
-		_plant.Data.PestTime = DateTime.Now.AddSeconds(
+		_plant.Data.PestTime = _plant.CurrentTime.AddSeconds(
 			_plant.Item.PestTimeSpan.TotalSeconds
 		);
 	}
 
 	public void RecoverGrowth(DateTime datum)
 	{
-		double freezeTime = DateTime.Now.Subtract(datum).TotalSeconds;
+		double freezeTime = _plant.CurrentTime.Subtract(datum).TotalSeconds;
 
 		_plant.Data.GrowthTime = _plant.Data.GrowthTime.AddSeconds(freezeTime);
 
@@ -130,7 +118,7 @@ public class Growth : PlantState
 
 	private void RecalculateTime()
 	{
-		DateTime now = DateTime.Now;
+		DateTime now = _plant.CurrentTime;
 		DateTime thirstEndTime = _plant.Data.ThirstTime;
 		DateTime pestEndTime = _plant.Data.PestTime;
 
@@ -152,13 +140,7 @@ public class Growth : PlantState
 				pestEndTime = _plant.Data.PestTime;
 			}
 
-			if (thirstEndTime.CompareTo(now) <= 0 &&
-				thirstEndTime.CompareTo(growthEndTime) <= 0)
-			{
-				_plant.SetState(new Thirst(_plant, this));
-				break;
-			}
-			else if (growthEndTime.CompareTo(now) <= 0)
+			if (growthEndTime.CompareTo(now) <= 0)
 			{
 				InitializeGrowth(growthEndTime, false);
 			}
@@ -180,11 +162,13 @@ public class Growth : PlantState
 [Serializable]
 public abstract class AwaitingPlantState : PlantState
 {
-	[SerializeField] protected readonly Growth lastStateGrowth;
+	[SerializeField] protected readonly Growth _lastStateGrowth;
+	[SerializeField] protected DateTime _startTime;
 
 	public AwaitingPlantState(Plant plant, Growth growth) : base(plant)
 	{
-		lastStateGrowth = growth;
+		_lastStateGrowth = growth;
+		_startTime = _plant.CurrentTime;
 
 		if (plant.TryGetDecorator(out Fertilized fertilized))
 		{
@@ -195,10 +179,16 @@ public abstract class AwaitingPlantState : PlantState
 	public override void Initialize(Plant plant)
 	{
 		base.Initialize(plant);
-		lastStateGrowth.InitializeFromState(plant);
+		_lastStateGrowth.InitializeFromState(plant);
 	}
 
 	public override void UpdateState() { }
+
+	public override void NormalizeTime(GameTimeService gameTimeService)
+	{
+		_startTime = gameTimeService.NormalizeSavedTime(_startTime);
+		_lastStateGrowth?.NormalizeTime(gameTimeService);
+	}
 
 	public abstract void EndState();
 }
@@ -210,10 +200,12 @@ public class Pest : AwaitingPlantState
 
 	public override void EndState()
 	{
-		_plant.SetState(lastStateGrowth);
+		_plant.SetState(_lastStateGrowth);
 
-		lastStateGrowth.RecoverGrowth(_plant.Data.PestTime);
-		lastStateGrowth.RecoverPest();
+		_lastStateGrowth.RecoverGrowth(_plant.Data.PestTime);
+		_lastStateGrowth.RecoverPest();
+
+		_plant.RefreshSoilState();
 	}
 }
 
@@ -224,10 +216,9 @@ public class Thirst : AwaitingPlantState
 
 	public override void EndState()
 	{
-		_plant.SetState(lastStateGrowth);
+		_plant.SetState(_lastStateGrowth);
 
-		lastStateGrowth.RecoverGrowth(_plant.Data.ThirstTime);
-		lastStateGrowth.RecoverThirst();
+		_lastStateGrowth.RecoverGrowth(_startTime);
 	}
 }
 
@@ -265,6 +256,11 @@ public abstract class StateDecorator : PlantState
 	public override void UpdateState()
 	{
 		packedPlantState.UpdateState();
+	}
+
+	public override void NormalizeTime(GameTimeService gameTimeService)
+	{
+		packedPlantState?.NormalizeTime(gameTimeService);
 	}
 
 	public bool TryGetPlantState<T>(out T state) where T : PlantState
@@ -336,12 +332,18 @@ public class Fertilized : StateDecorator
 		CheckFertilizeTime();
 	}
 
+	public override void NormalizeTime(GameTimeService gameTimeService)
+	{
+		base.NormalizeTime(gameTimeService);
+		_fertilizeTime = gameTimeService.NormalizeSavedTime(_fertilizeTime);
+	}
+
 	public void CancelAccelerationGrowth()
 	{
 		if (!_isAccelerationApplied)
 			return;
 
-		DateTime now = DateTime.Now;
+		DateTime now = _plant.CurrentTime;
 		double remainingGrowthTime = (_plant.Data.GrowthTime - now).TotalSeconds;
 		double remainingFertilizeTime = (_fertilizeTime - now).TotalSeconds;
 
@@ -372,7 +374,7 @@ public class Fertilized : StateDecorator
 		if (!TryGetPlantState<Growth>(out _))
 			return;
 
-		DateTime now = DateTime.Now;
+		DateTime now = _plant.CurrentTime;
 		double remainingGrowthTime = (_plant.Data.GrowthTime - now).TotalSeconds;
 		double remainingFertilizeTime = (_fertilizeTime - now).TotalSeconds;
 
@@ -407,7 +409,7 @@ public class Fertilized : StateDecorator
 
 		CancelAccelerationGrowth();
 
-		_fertilizeTime = DateTime.Now.AddSeconds(
+		_fertilizeTime = _plant.CurrentTime.AddSeconds(
 			_plant.Item.FertilizeTimeSpan.TotalSeconds
 		);
 
@@ -426,7 +428,7 @@ public class Fertilized : StateDecorator
 	{
 		_plant.Data.IsFertilized = true;
 
-		_fertilizeTime = DateTime.Now.AddSeconds(
+		_fertilizeTime = _plant.CurrentTime.AddSeconds(
 			_plant.Item.FertilizeTimeSpan.TotalSeconds
 		);
 
@@ -440,7 +442,7 @@ public class Fertilized : StateDecorator
 
 	private void CheckFertilizeTime()
 	{
-		if (_fertilizeTime > DateTime.Now)
+		if (_fertilizeTime > _plant.CurrentTime)
 			return;
 
 		_plant.Data.IsFertilized = false;

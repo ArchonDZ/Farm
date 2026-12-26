@@ -1,4 +1,5 @@
 using BayatGames.SaveGameFree;
+using Cysharp.Threading.Tasks;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -22,6 +23,7 @@ public class CollectionSystem : MonoBehaviour
 	#endregion
 
 	[Inject] private readonly GridSystem _gridSystem;
+	[Inject] private readonly SoilSystem _soilSystem;
 
 	void Awake()
 	{
@@ -124,7 +126,11 @@ public class CollectionSystem : MonoBehaviour
 		LoadData();
 		LoadResources();
 		InitializeCollectionPackages();
-		InitializePlaceableObjects();
+	}
+
+	private void Start()
+	{
+		InitializePlaceableObjectsAsync().Forget();
 	}
 
 	[ContextMenu("Save")]
@@ -136,9 +142,9 @@ public class CollectionSystem : MonoBehaviour
 
 	private void LoadData()
 	{
-		_collectibleDataList = SaveGame.Load<List<CollectibleData>>("save_collectible.dat", false, "FarmOfDmitryZinovsky");
-		_collectibleDataList ??= new List<CollectibleData>() { new CollectibleData(1001, 3), new CollectibleData(1002, 3) };
-		_placeableDataList = SaveGame.Load<List<PlaceableData>>("save_placeable.dat", false, "FarmOfDmitryZinovsky");
+		_collectibleDataList = SaveGame.Load<List<CollectibleData>>("save_collectible.dat");
+		_collectibleDataList ??= new List<CollectibleData>() { new(1001, 3), new(1002, 3) };
+		_placeableDataList = SaveGame.Load<List<PlaceableData>>("save_placeable.dat");
 		_placeableDataList ??= new List<PlaceableData>();
 	}
 
@@ -161,8 +167,10 @@ public class CollectionSystem : MonoBehaviour
 		}
 	}
 
-	private void InitializePlaceableObjects()
+	private async UniTaskVoid InitializePlaceableObjectsAsync()
 	{
+		await UniTask.NextFrame();
+
 		for (int i = 0; i < _placeableDataList.Count; i++)
 		{
 			int initializebleItemIndex = _initializableItemList.FindIndex(x => x.Id == _placeableDataList[i].Id);
@@ -176,5 +184,6 @@ public class CollectionSystem : MonoBehaviour
 				}
 			}
 		}
+		_soilSystem.CompletePlantRestore();
 	}
 }

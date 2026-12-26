@@ -44,7 +44,7 @@ public class PlantDebugView : MonoBehaviour
 
 		AppendLine("State", GetStateName(state));
 
-		DateTime now = DateTime.Now;
+		DateTime now = _plant.CurrentTime;
 		DateTime growthTime = _plant.Data.GrowthTime;
 
 		AppendLine("Current time", now.ToString("HH:mm:ss"));

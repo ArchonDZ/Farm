@@ -1,8 +1,8 @@
 using BayatGames.SaveGameFree;
-using UnityEditor;
 using UnityEngine;
 
 #if UNITY_EDITOR
+using UnityEditor;
 public static class SaveGameUtil
 {
 	[MenuItem("Farm/Saves/DeleteAll")]

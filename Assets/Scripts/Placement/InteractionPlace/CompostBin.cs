@@ -14,6 +14,7 @@ public class CompostBin : MonoBehaviour, IInteractionPlace, IPointerClickHandler
 	[SerializeField] private ParticleSystem _particle;
 	[SerializeField] private SpriteRenderer _spriteRenderer;
 	[SerializeField] private List<Sprite> _stages = new();
+	[SerializeField] private List<Drop> _drops = new();
 
 	[Inject] private readonly SaveSystem _saveSystem;
 	[Inject] private readonly CollectionSystem _collectionSystem;
@@ -74,16 +75,21 @@ public class CompostBin : MonoBehaviour, IInteractionPlace, IPointerClickHandler
 	{
 		if (_data.Amount >= _maxFillAmount)
 		{
-			_collectionSystem.AddDrop(new Drop(1, _fertilizerCollectibleItem));
+			for (int i = 0; i < _drops.Count; i++)
+			{
+				_collectionSystem.AddDrop(_drops[i]);
+
+				Transform target = _uIService.InventoryTarget;
+				CollectibleItem dropCollectible = _drops[i].CollectibleItem;
+				if (dropCollectible is FertilizerCommonCollectibleItem)
+					target = _uIService.FertilizeToolTransform;
+
+				_flyer.Play(dropCollectible.Icon, _fullIndicator.transform, target);
+			}
+
 			_fullIndicator.SetActive(false);
 			_particle.Stop();
 			CleanOut();
-
-			_flyer.Play(
-				_fertilizerCollectibleItem.Icon,
-				_fullIndicator.transform,
-				_uIService.FertilizeToolTransform
-			);
 		}
 	}
 	#endregion

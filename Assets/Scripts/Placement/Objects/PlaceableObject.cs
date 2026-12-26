@@ -22,6 +22,7 @@ public class PlaceableObject : MonoBehaviour, IPointerDownHandler, IPointerUpHan
 
 	public bool IsPlaced { get; private set; }
 	public BoundsInt Area => _area;
+	public Vector3Int GridPosition => _gridSystem.GridLayout.WorldToCell(transform.position);
 
 	private void Awake()
 	{
@@ -73,7 +74,7 @@ public class PlaceableObject : MonoBehaviour, IPointerDownHandler, IPointerUpHan
 	public bool CanBePlaced()
 	{
 		BoundsInt areaTemp = _area;
-		areaTemp.position = _gridSystem.GridLayout.WorldToCell(transform.position);
+		areaTemp.position = GridPosition;
 		return _gridSystem.CanTakeArea(areaTemp);
 	}
 
@@ -87,7 +88,7 @@ public class PlaceableObject : MonoBehaviour, IPointerDownHandler, IPointerUpHan
 	public void Place()
 	{
 		BoundsInt areaTemp = _area;
-		areaTemp.position = _gridSystem.GridLayout.WorldToCell(transform.position);
+		areaTemp.position = GridPosition;
 		_gridSystem.TakeArea(areaTemp);
 		IsPlaced = true;
 		OnPlaceEvent?.Invoke();
@@ -110,7 +111,7 @@ public class PlaceableObject : MonoBehaviour, IPointerDownHandler, IPointerUpHan
 			return;
 
 		BoundsInt areaTemp = _area;
-		areaTemp.position = _gridSystem.GridLayout.WorldToCell(transform.position);
+		areaTemp.position = GridPosition;
 		_gridSystem.ClearArea(areaTemp);
 		IsPlaced = false;
 	}

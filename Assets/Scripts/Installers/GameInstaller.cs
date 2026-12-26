@@ -15,10 +15,12 @@ public class GameInstaller : MonoInstaller
 
 	public override void InstallBindings()
 	{
+		Container.Bind<GameTimeService>().AsSingle();
 		Container.Bind<GridSystem>().FromInstance(_gridSystem).AsSingle().NonLazy();
 		Container.Bind<SaveSystem>().FromInstance(_saveSystem).AsSingle().NonLazy();
 		Container.Bind<CollectionSystem>().FromInstance(_collectionSystem).AsSingle().NonLazy();
 		Container.Bind<PlacementHelper>().FromInstance(_placementHelper).AsSingle().NonLazy();
+		Container.Bind<SoilPlacementService>().AsSingle();
 		Container.Bind<ProgressIndicatorView>().FromInstance(_progressIndicatorView).AsSingle();
 		Container.Bind<DragVisual>().FromInstance(_dragVisual).AsSingle();
 		Container.Bind<Camera>().FromInstance(_gameCamera).AsSingle().NonLazy();

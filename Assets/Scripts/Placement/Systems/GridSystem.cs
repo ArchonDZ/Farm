@@ -25,9 +25,36 @@ public class GridSystem : MonoBehaviour
 
 	public Vector3 GetGridPosition(Vector3 position)
 	{
-		position.z = 0;
-		Vector3Int cellPos = _tilemap.WorldToCell(position);
-		return _tilemap.GetCellCenterWorld(cellPos) + Vector3.forward * (cellPos.x + cellPos.y);
+		position.z = 0f;
+		Vector3Int cellPosition = _tilemap.WorldToCell(position);
+		return GetCellCenterWorld(cellPosition);
+	}
+
+	public Vector3 GetCellCenterWorld(Vector3Int cellPosition)
+	{
+		return _tilemap.GetCellCenterWorld(cellPosition)
+			+ Vector3.forward * (cellPosition.x + cellPosition.y);
+	}
+
+	public bool CanTakeCell(Vector3Int cellPosition)
+	{
+		var area = new BoundsInt(cellPosition, Vector3Int.one);
+		return CanTakeArea(area);
+	}
+
+	public bool TryGetCell(Camera camera, Vector2 screenPosition, out Vector3Int cellPosition)
+	{
+		Ray ray = camera.ScreenPointToRay(screenPosition);
+		var groundPlane = new Plane(_tilemap.transform.forward, _tilemap.transform.position);
+
+		if (!groundPlane.Raycast(ray, out float distance))
+		{
+			cellPosition = default;
+			return false;
+		}
+
+		cellPosition = _tilemap.WorldToCell(ray.GetPoint(distance));
+		return true;
 	}
 	#endregion
 
